@@ -1,0 +1,28 @@
+image: wireless.eltex.loc:5000/ap-builder:latest
+variables:
+  DRV_NAME: "aprf"
+  DRV_DIR: "aprf-driver"
+  DRV_VERSION: '1.1.1'
+  PKG_NAME_PREFIX: 'aprf'
+  CTRL_NAME: "aprf-ctrl"
+  CTRL_VERSION: '1.0.1'
+build-driver:
+  stage: build
+  script:
+  - set -x
+  - cd aprf-driver
+  - dkms add ./dkms.conf
+  - dkms build ${DRV_NAME}/${DRV_VERSION}
+  - dkms mkdeb ${DRV_NAME}/${DRV_VERSION}
+  - ls -l /var/lib/dkms/${DRV_NAME}/${DRV_VERSION}/deb/${PKG_NAME_PREFIX}-dkms_${DRV_VERSION}_amd64.deb
+  - cp -v /var/lib/dkms/${DRV_NAME}/${DRV_VERSION}/deb/${PKG_NAME_PREFIX}-dkms_${DRV_VERSION}_amd64.deb ../
+  - cd ../aprf_ctrl
+  - mkdir build && cd build && cmake .. && make
+  - make deb_package
+  - ls -l ${CTRL_NAME}_${CTRL_VERSION}_amd64.deb
+  - cp -v ${CTRL_NAME}_${CTRL_VERSION}_amd64.deb ../../
+  artifacts:
+    paths:
+      - ./${PKG_NAME_PREFIX}-dkms_${DRV_VERSION}_amd64.deb
+      - ./${CTRL_NAME}_${CTRL_VERSION}_amd64.deb
+    expire_in: '1 day'
